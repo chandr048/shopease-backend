@@ -1,10 +1,8 @@
-# ShopEase Backend
+# ShopEase - Full Stack E-Commerce Application
 
-Spring Boot 4 + MySQL + JWT + Razorpay (test mode).
+Spring Boot + React + MySQL e-commerce app with JWT authentication, role-based access, cart, orders and Razorpay payments (test mode).
 
-Environment variables (set in the IntelliJ run configuration, never commit them):
-DB_PASSWORD, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, JWT_SECRET (optional)
-
-Swagger UI: http://localhost:8080/swagger-ui.html
-Health check: http://localhost:8080/api/health
-Default admin (created on first start): admin@shopease.com / Admin@123
+## Tech Stack
+- Backend: Java, Spring Boot, Spring Security (JWT), Hibernate/JPA, MySQL, Maven, JUnit, Mockito, Swagger
+- Frontend: React, Redux Toolkit, Tailwind CSS, Axios
+- Payments: Razorpay (test mode)
