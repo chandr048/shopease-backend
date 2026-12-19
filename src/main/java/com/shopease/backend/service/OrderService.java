@@ -9,6 +9,7 @@ import com.shopease.backend.repository.CartRepository;
 import com.shopease.backend.repository.OrderRepository;
 import com.shopease.backend.repository.ProductRepository;
 import com.shopease.backend.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ public class OrderService {
     private final CartRepository cartRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final EntityManager entityManager;
 
     @Transactional
     public OrderResponse checkout(String email) {
@@ -44,8 +46,7 @@ public class OrderService {
         BigDecimal total = BigDecimal.ZERO;
 
         for (CartItem cartItem : cart.getItems()) {
-            Product product = productRepository.findByIdForUpdate(cartItem.getProduct().getId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Product no longer exists"));
+            Product product = lockProduct(cartItem.getProduct());
 
             if (!product.isActive()) {
                 throw new IllegalArgumentException(product.getName() + " is no longer available");
@@ -93,8 +94,7 @@ public class OrderService {
         }
 
         for (OrderItem item : order.getItems()) {
-            Product product = productRepository.findByIdForUpdate(item.getProduct().getId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Product no longer exists"));
+            Product product = lockProduct(item.getProduct());
             product.setStockQuantity(product.getStockQuantity() + item.getQuantity());
         }
         order.setStatus(OrderStatus.CANCELLED);
@@ -120,6 +120,15 @@ public class OrderService {
     }
 
     // ---------- helpers ----------
+
+    // Locks the product row (SELECT ... FOR UPDATE) and returns a fresh copy.
+    // The copy loaded earlier in this transaction is detached first so Hibernate
+    // does not return stale stock for the locked row.
+    private Product lockProduct(Product loaded) {
+        entityManager.detach(loaded);
+        return productRepository.findByIdForUpdate(loaded.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Product no longer exists"));
+    }
 
     private User findUser(String email) {
         return userRepository.findByEmail(email)
